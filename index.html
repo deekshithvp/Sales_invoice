@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales Invoice System - Local Storage</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  background: white;
+  border-radius: 15px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  padding: 30px;
+}
+
+h1, h2 {
+  color: #333;
+  margin-bottom: 20px;
+}
+
+.page {
+  display: none;
+}
+
+.page.active {
+  display: block;
+}
+
+button {
+  background: #667eea;
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  margin: 5px;
+  transition: all 0.3s;
+}
+
+button:hover {
+  background: #5568d3;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+}
+
+button.danger {
+  background: #dc3545;
+}
+
+button.danger:hover {
+  background: #c82333;
+}
+
+button.success {
+  background: #28a745;
+}
+
+button.success:hover {
+  background: #218838;
+}
+
+input, select {
+  width: 100%;
+  padding: 10px;
+  margin: 10px 0;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 16px;
+  transition: border 0.3s;
+}
+
+input:focus, select:focus {
+  outline: none;
+  border-color: #667eea;
+}
+
+label {
+  display: block;
+  margin-top: 15px;
+  color: #555;
+  font-weight: 600;
+}
+
+table {
+  width: 100%;
+  margin-top: 20px;
+  border-collapse: collapse;
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+thead {
+  background: #667eea;
+  color: white;
+}
+
+th, td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+tbody tr:hover {
+  background: #f8f9fa;
+}
+
+.btn-group {
+  text-align: center;
+  margin-top: 20px;
+}
+
+.totals {
+  text-align: right;
+  margin-top: 20px;
+  font-size: 18px;
+}
+
+.totals div {
+  margin: 10px 0;
+}
+
+.grand-total {
+  font-size: 24px;
+  font-weight: bold;
+  color: #667eea;
+  margin-top: 15px;
+}
+
+.welcome {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.welcome h1 {
+  font-size: 2.5em;
+  margin-bottom: 15px;
+}
+
+.welcome p {
+  color: #666;
+  font-size: 1.2em;
+  margin-bottom: 30px;
+}
+
+input[type="number"] {
+  width: 80px;
+}
+
+@media print {
+  body {
+    background: white;
+  }
+  
+  .container {
+    box-shadow: none;
+  }
+  
+  button, .no-print {
+    display: none !important;
+  }
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px;
+  color: #999;
+}
+
+.storage-badge {
+  display: inline-block;
+  background: #28a745;
+  color: white;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  margin-left: 10px;
+}
+
+.backup-section {
+  background: #f8f9fa;
+  padding: 20px;
+  border-radius: 8px;
+  margin-top: 20px;
+}
+
+.backup-section h3 {
+  margin-bottom: 15px;
+  color: #333;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- Home Page -->
+  <div id="homePage" class="page active">
+    <div class="welcome">
+      <h1>🧾 Sales Invoice System <span class="storage-badge">💾 Local Storage</span></h1>
+      <p>Your items are saved in your browser's local database</p>
+      <div class="btn-group">
+        <button onclick="showPage('itemsPage')">➕ Add Items</button>
+        <button onclick="showPage('invoicePage')">🧾 Create Invoice</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Items Page -->
+  <div id="itemsPage" class="page">
+    <h2>Add New Items <span class="storage-badge">💾 Saved Locally</span></h2>
+    
+    <label>Item Name:</label>
+    <input type="text" id="itemName" placeholder="Enter item name">
+    
+    <label>Price (₹):</label>
+    <input type="number" id="itemPrice" placeholder="Enter price" step="0.01">
+    
+    <div class="btn-group">
+      <button onclick="addItem()">Add Item</button>
+      <button class="danger" onclick="clearItems()">Clear All</button>
+    </div>
+    
+    <h3 style="margin-top:30px;">Saved Items (Total: <span id="itemCount">0</span>)</h3>
+    <table id="itemsTable">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Price (₹)</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="itemsTableBody"></tbody>
+    </table>
+    
+    <div class="backup-section">
+      <h3>📦 Backup & Restore</h3>
+      <div class="btn-group">
+        <button class="success" onclick="exportData()">📥 Export Items (JSON)</button>
+        <button class="success" onclick="document.getElementById('importFile').click()">📤 Import Items</button>
+      </div>
+      <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importData(event)">
+    </div>
+    
+    <div class="btn-group">
+      <button onclick="showPage('homePage')">🏠 Home</button>
+      <button onclick="showPage('invoicePage')">🧾 Go to Invoice</button>
+    </div>
+  </div>
+
+  <!-- Invoice Page -->
+  <div id="invoicePage" class="page">
+    <h2>Create Invoice</h2>
+    
+    <label>Customer Name:</label>
+    <input type="text" id="customerName" placeholder="Enter customer name">
+    
+    <div style="text-align:right; margin-top:15px;" class="no-print">
+      <button onclick="addInvoiceRow()">+ Add Item</button>
+    </div>
+    
+    <table id="invoiceTable">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Qty</th>
+          <th>Price (₹)</th>
+          <th>Total (₹)</th>
+          <th class="no-print">Remove</th>
+        </tr>
+      </thead>
+      <tbody id="invoiceTableBody"></tbody>
+    </table>
+    
+    <div class="totals">
+      <div>Subtotal: ₹<span id="subtotal">0.00</span></div>
+      <div>Tax (5%): ₹<span id="tax">0.00</span></div>
+      <div class="grand-total">Grand Total: ₹<span id="grandTotal">0.00</span></div>
+    </div>
+    
+    <div class="btn-group no-print">
+      <button onclick="window.print()">🖨️ Print Invoice</button>
+      <button onclick="showPage('homePage')">🏠 Home</button>
+      <button onclick="showPage('itemsPage')">➕ Manage Items</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Local storage key
+const STORAGE_KEY = 'sales_invoice_items';
+
+// Load items from localStorage
+function loadItems() {
+  try {
+    const data = localStorage.getItem(STORAGE_KEY);
+    return data ? JSON.parse(data) : [];
+  } catch (error) {
+    console.error('Error loading items:', error);
+    return [];
+  }
+}
+
+// Save items to localStorage
+function saveItems(items) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    return true;
+  } catch (error) {
+    console.error('Error saving items:', error);
+    alert('Error saving to local storage!');
+    return false;
+  }
+}
+
+function showPage(pageId) {
+  document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+  
+  if (pageId === 'itemsPage') {
+    renderItems();
+  } else if (pageId === 'invoicePage') {
+    renderInvoiceItems();
+  }
+}
+
+function addItem() {
+  const name = document.getElementById('itemName').value.trim();
+  const price = parseFloat(document.getElementById('itemPrice').value);
+  
+  if (!name || isNaN(price) || price <= 0) {
+    alert('Please enter valid item details.');
+    return;
+  }
+  
+  const items = loadItems();
+  items.push({ 
+    id: Date.now(), 
+    name, 
+    price,
+    createdAt: new Date().toISOString()
+  });
+  
+  if (saveItems(items)) {
+    document.getElementById('itemName').value = '';
+    document.getElementById('itemPrice').value = '';
+    renderItems();
+    alert('✅ Item saved successfully!');
+  }
+}
+
+function removeItem(id) {
+  if (confirm('Delete this item?')) {
+    const items = loadItems();
+    const filtered = items.filter(item => item.id !== id);
+    saveItems(filtered);
+    renderItems();
+  }
+}
+
+function editItem(id) {
+  const items = loadItems();
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  
+  const newName = prompt('Edit item name:', item.name);
+  if (newName && newName.trim()) {
+    const newPrice = prompt('Edit price:', item.price);
+    const price = parseFloat(newPrice);
+    
+    if (!isNaN(price) && price > 0) {
+      item.name = newName.trim();
+      item.price = price;
+      saveItems(items);
+      renderItems();
+      alert('✅ Item updated!');
+    }
+  }
+}
+
+function clearItems() {
+  if (confirm('⚠️ Are you sure you want to delete all items?')) {
+    localStorage.removeItem(STORAGE_KEY);
+    renderItems();
+    alert('🗑️ All items cleared!');
+  }
+}
+
+function renderItems() {
+  const items = loadItems();
+  const tbody = document.getElementById('itemsTableBody');
+  const countSpan = document.getElementById('itemCount');
+  
+  countSpan.textContent = items.length;
+  
+  if (items.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="3" class="empty-state">No items saved yet. Add your first item!</td></tr>';
+    return;
+  }
+  
+  tbody.innerHTML = items.map(item => `
+    <tr>
+      <td>${item.name}</td>
+      <td>₹${item.price.toFixed(2)}</td>
+      <td>
+        <button onclick="editItem(${item.id})" style="background:#ffc107; padding:8px 12px;">✏️ Edit</button>
+        <button class="danger" onclick="removeItem(${item.id})" style="padding:8px 12px;">🗑️ Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function addInvoiceRow() {
+  const items = loadItems();
+  
+  if (items.length === 0) {
+    alert('No items found! Please add items first.');
+    showPage('itemsPage');
+    return;
+  }
+  
+  const tbody = document.getElementById('invoiceTableBody');
+  const row = document.createElement('tr');
+  
+  const selectHTML = items.map(item => 
+    `<option value='${JSON.stringify({name: item.name, price: item.price})}'>${item.name} - ₹${item.price.toFixed(2)}</option>`
+  ).join('');
+  
+  row.innerHTML = `
+    <td>
+      <select onchange="updateInvoiceTotals()">${selectHTML}</select>
+    </td>
+    <td><input type="number" value="1" min="1" oninput="updateInvoiceTotals()"></td>
+    <td class="price">₹${items[0].price.toFixed(2)}</td>
+    <td class="total">₹${items[0].price.toFixed(2)}</td>
+    <td class="no-print"><button class="danger" onclick="removeInvoiceRow(this)">✖</button></td>
+  `;
+  
+  tbody.appendChild(row);
+  updateInvoiceTotals();
+}
+
+function removeInvoiceRow(btn) {
+  btn.closest('tr').remove();
+  updateInvoiceTotals();
+}
+
+function updateInvoiceTotals() {
+  const rows = document.querySelectorAll('#invoiceTableBody tr');
+  let subtotal = 0;
+  
+  rows.forEach(row => {
+    const select = row.querySelector('select');
+    const itemData = JSON.parse(select.value);
+    const qty = parseFloat(row.querySelector('input').value) || 0;
+    const total = itemData.price * qty;
+    
+    row.querySelector('.price').textContent = `₹${itemData.price.toFixed(2)}`;
+    row.querySelector('.total').textContent = `₹${total.toFixed(2)}`;
+    subtotal += total;
+  });
+  
+  const tax = subtotal * 0.05;
+  const grandTotal = subtotal + tax;
+  
+  document.getElementById('subtotal').textContent = subtotal.toFixed(2);
+  document.getElementById('tax').textContent = tax.toFixed(2);
+  document.getElementById('grandTotal').textContent = grandTotal.toFixed(2);
+}
+
+function renderInvoiceItems() {
+  const tbody = document.getElementById('invoiceTableBody');
+  const items = loadItems();
+  
+  if (tbody.children.length === 0 && items.length > 0) {
+    addInvoiceRow();
+  }
+}
+
+// Export data as JSON file
+function exportData() {
+  const items = loadItems();
+  if (items.length === 0) {
+    alert('No items to export!');
+    return;
+  }
+  
+  const dataStr = JSON.stringify(items, null, 2);
+  const blob = new Blob([dataStr], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `invoice-items-backup-${new Date().toISOString().split('T')[0]}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+  alert('✅ Items exported successfully!');
+}
+
+// Import data from JSON file
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const importedItems = JSON.parse(e.target.result);
+      if (!Array.isArray(importedItems)) {
+        throw new Error('Invalid format');
+      }
+      
+      if (confirm(`Import ${importedItems.length} items? This will replace existing items.`)) {
+        saveItems(importedItems);
+        renderItems();
+        alert('✅ Items imported successfully!');
+      }
+    } catch (error) {
+      alert('❌ Error importing file. Please check the file format.');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// Initialize
+renderItems();
+</script>
+</body>
+</html>
